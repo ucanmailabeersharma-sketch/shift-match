@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shift Match</title>
+  <meta name="description" content="A shared sign-up sheet for student clubs: post shifts, claim a spot, and see which shifts still need people.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script>
+    // Set the theme before anything is drawn, so a dark page never flashes white.
+    try {
+      var choice = localStorage.getItem("shift-match:theme") || "auto";
+      var dark = choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-action="skip">Skip to the page</a>
+
+  <header class="band">
+    <a class="brand" href="#" data-words>Shift Match</a>
+    <a class="button small" href="#/new" data-words>Post an event</a>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <noscript><p class="wrap">Shift Match needs JavaScript to show the sign-up sheets.</p></noscript>
+    <p id="startup-error" class="wrap" role="alert" hidden></p>
+
+    <section id="view-home" hidden>
+      <div class="scenes" id="scenes">
+        <div class="stage">
+          <div class="picture">
+            <img src="art/harvesters-1600.jpg" width="2800" height="2064" alt="A painting of a wheat harvest. Some people cut and tie the wheat while others eat and nap under a pear tree.">
+            <canvas aria-hidden="true"></canvas>
+          </div>
+          <canvas class="threads" aria-hidden="true"></canvas>
+          <div class="scene ink">
+            <h1 id="home-title" tabindex="-1">Many hands, one sheet.</h1>
+            <div class="say">
+              <p>In 1565, Pieter Bruegel painted a wheat harvest on a wooden panel. Some people are cutting while others eat lunch, and you can see every job at once.</p>
+              <p>Shift Match does that for a student club's event. It's a shared sign-up sheet: every volunteer shift, who has it, and which spots are still open.</p>
+            </div>
+            <p class="actions"><a class="button" id="home-demo" href="#/event/demo" data-words>Try the demo sheet</a></p>
+            <p class="hang">Oil on wood, 1565</p>
+          </div>
+          <div class="scene low" data-wide="left" data-tall="bottom">
+            <h2>Ships nobody's watching.</h2>
+            <div class="say">
+              <p>Far behind the wheat, a few small ships sit in a bay. Nobody in the field seems to notice.</p>
+              <p>When you run an event, an empty shift is just as easy to miss. Forsyth Connect, a student club that helps senior citizens in Forsyth County, Georgia, has no sign-up system yet. This is meant to be its first.</p>
+            </div>
+          </div>
+          <div class="scene right low" data-wide="right" data-tall="bottom">
+            <h2>A game on the green.</h2>
+            <div class="say">
+              <p>Past the wheat, some villagers are out on the grass, playing what looks like a game.</p>
+              <p>The demo is built around games. Senior Center Game Day has six shifts and needs 20 people. The event and every name are made up, so change whatever you like.</p>
+            </div>
+            <p class="hang">6 shifts, 20 spots</p>
+          </div>
+          <div class="scene low" data-wide="left" data-tall="bottom">
+            <h2>One clock for everybody.</h2>
+            <div class="say">
+              <p>There's a church behind these trees, with openings in its tower where bells could hang. Few people owned a clock in 1565. A bell could tell a whole field the hour.</p>
+              <p>On your sheet, the clock is a line. Every shift sits on it, 9 AM to 2 PM in the demo, so you can see which jobs overlap.</p>
+            </div>
+            <p class="hang">A thin line marks every hour</p>
+          </div>
+          <div class="scene right" data-wide="right" data-tall="top">
+            <h2>Put a number on it.</h2>
+            <div class="say">
+              <p>One man is in the middle of a swing. The other leans in, with a long curved blade near his feet. With this much wheat left, they could use help.</p>
+              <p>&quot;We need help with setup&quot; leaves you guessing. In the demo, setup runs from 9 to 10 AM with four spots, and Maya, Theo, Priya and Jonah have them.</p>
+            </div>
+            <p class="hang">Setup: 4 of 4, covered</p>
+          </div>
+          <div class="scene low" data-wide="left" data-tall="bottom">
+            <h2>Two loaded, one not.</h2>
+            <div class="say">
+              <p>Three people are walking by the far field. Two carry a bundle of wheat, and the third doesn't seem to have one.</p>
+              <p>Shifts get uneven like that. At 11:15, the demo needs five people to host games, and only Kofi has signed up. His row shows one blue block and four gold ones.</p>
+            </div>
+            <p class="hang">Blue is taken, gold is open</p>
+          </div>
+          <div class="scene right" data-wide="right" data-tall="top">
+            <h2>He only has two hands.</h2>
+            <div class="say">
+              <p>He's carrying two jugs, so he's full. The wheat beside him is almost as tall as he is. Most wheat today is much shorter, because plant breeders made it that way.</p>
+              <p>Take the welcome table from 9:30 to 12:30, then try to host games at 10. The sheet stops you and names the shift that's in the way.</p>
+            </div>
+            <p class="hang">Back-to-back shifts are fine</p>
+          </div>
+          <div class="scene ink-wide low" data-tall="bottom">
+            <h2>One pear lets go.</h2>
+            <div class="say">
+              <p>These pears have been hanging here since 1565. One is about to fall, and that only happens on this page.</p>
+              <p>Plans come loose before an event. Maybe you get sick, or your ride cancels. Press &quot;Take off&quot; next to your name, and your spot turns gold again so someone else can have it.</p>
+            </div>
+            <p class="hang">Keep scrolling</p>
+          </div>
+          <div class="scene" data-wide="left" data-tall="top">
+            <h2>Let him sleep.</h2>
+            <div class="say">
+              <p>His mouth is open and his legs are stretched out. Other people are still cutting wheat, and nobody has woken him up.</p>
+              <p>You decide when you're free. Type 10:00 AM to 12:30 PM into the demo, and it finds two open shifts that fit. Hosting games at 11:15 comes first, because that shift is missing the most people.</p>
+            </div>
+            <p class="hang">Best match: needs 4 more</p>
+          </div>
+          <div class="scene" data-wide="left" data-tall="top">
+            <h2>Eight people at lunch.</h2>
+            <div class="say">
+              <p>One person has tipped a jug all the way back. Another has a spoon right at his mouth, and the boy in front is drinking from his bowl. You don't know their names, but you could pick them out of a crowd.</p>
+              <p>Shift Match asks for a first name. No account, no email, no phone number. If there's already a Maya, add an initial.</p>
+            </div>
+          </div>
+          <div class="scene" data-wide="left" data-tall="top">
+            <h2>Pass it around.</h2>
+            <div class="say">
+              <p>Someone is slicing a loaf over the basket. Lunch came out to the field, right where the people are.</p>
+              <p>One button copies a list of what's still needed. Paste it into your club's chat, and everyone can see where to help without seeing who signed up.</p>
+            </div>
+            <p class="hang">Names stay off the list</p>
+          </div>
+          <div class="scene right low" data-wide="right" data-tall="bottom">
+            <h2>Loose ends get tied.</h2>
+            <div class="say">
+              <p>She's bent over, pulling cut wheat into a bundle. Once it's tied, one person can carry it.</p>
+              <p>If you're the organizer, the loose ends are yours. Move a shift when the day runs late, fix a typo, or take a name off. Before you delete a shift with people on it, the app shows you who they are.</p>
+            </div>
+            <p class="hang">Only the organizer can change shifts</p>
+          </div>
+          <div class="scene right low" data-wide="right" data-tall="bottom">
+            <h2>Nobody picked cleanup.</h2>
+            <div class="say">
+              <p>Up the slope, one man is cutting by himself. He's doing the same job as the two men in front, but he's so small that you could miss him.</p>
+              <p>Cleanup gets missed the same way. In the demo it runs from 12:30 to 1:15 PM and needs three people. Nobody has signed up, so its whole bar is gold.</p>
+            </div>
+            <p class="hang">Cleanup: 0 of 3 filled</p>
+          </div>
+          <div class="scene low" data-wide="left" data-tall="bottom">
+            <h2>They hold each other up.</h2>
+            <div class="say">
+              <p>Each stack is made of bundles leaned together. Farmers stood wheat up like this so it could dry.</p>
+              <p>Here's what stands up in the app today: you can post an event, add shifts and sign up, and two tabs in the same browser update each other live. Sharing between phones is written but not switched on, so for now a sheet only opens in the browser that made it.</p>
+            </div>
+            <p class="hang">Two tabs update without a reload</p>
+          </div>
+          <div class="scene low" data-wide="left" data-tall="bottom">
+            <h2>You found the small ones.</h2>
+            <div class="say">
+              <p>Two people are bent over at the very edge, picking red fruit up off the ground. Now look up. There's a third person standing in the tree, and fruit is falling from the branches.</p>
+              <p>On a sheet, a small job gets its own row. In the demo, Lena is taking photos of the games, and the shift says &quot;not faces.&quot;</p>
+            </div>
+            <p class="hang">Someone is up here</p>
+          </div>
+          <div class="scene" data-wide="left" data-tall="top">
+            <h2>Now pick your spot.</h2>
+            <div class="say">
+              <p>The demo has 11 open spots, and you can take one with a made-up name. Under &quot;When are you free?&quot; enter 10:00 AM to 12:30 PM and press &quot;Find my shift.&quot;</p>
+              <p>Then choose &quot;Open a second tab&quot; and put the two windows side by side. Sign up in one and watch your name appear in the other.</p>
+            </div>
+            <p class="actions"><a class="button pale" id="home-demo-end" href="#/event/demo" data-words>Try the demo sheet</a></p>
+          </div>
+          <div class="scene finale">
+            <h2>Step back.</h2>
+            <div class="say">
+              <p>One painting from 1565, hanging in its own field. One sheet, ready to try with made-up names.</p>
+            </div>
+            <ul id="wall" class="events"></ul>
+            <p class="actions"><a class="button pale" href="#/new" data-words>Post an event</a></p>
+            <div class="small-print">
+              <p id="home-demo-note" hidden>To watch the shared demo update live, open it on your phone too, then sign up on one and look at the other.</p>
+              <p>Use first names only on a sheet. The painting is The Harvesters by Pieter Bruegel the Elder, 1565, from The Metropolitan Museum of Art. It is in the public domain. The movement was added for this page.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-new" class="wrap posting" hidden>
+      <div class="intro">
+        <h1 id="new-title" tabindex="-1" data-words>Post an event</h1>
+        <p class="lead" data-words>Start with the day itself. On the next page you'll add the shifts people can sign up for.</p>
+        <p id="new-note" class="soft"></p>
+      </div>
+      <form id="event-form" class="form glass" novalidate>
+        <div class="field">
+          <label for="event-name">Event name</label>
+          <input id="event-name" name="name" type="text" maxlength="80" autocomplete="off" aria-describedby="event-name-error">
+          <p class="error" id="event-name-error"></p>
+        </div>
+        <div class="field">
+          <label for="event-date">Date</label>
+          <input id="event-date" name="date" type="date" aria-describedby="event-date-error">
+          <p class="error" id="event-date-error"></p>
+        </div>
+        <div class="field">
+          <label for="event-place">Place</label>
+          <input id="event-place" name="place" type="text" maxlength="80" autocomplete="off" aria-describedby="event-place-error">
+          <p class="error" id="event-place-error"></p>
+        </div>
+        <p class="error" id="event-form-error" role="alert"></p>
+        <button class="button pale" id="event-submit" type="submit" data-words>Next: add shifts</button>
+      </form>
+    </section>
+
+    <section id="view-event" hidden>
+      <div id="event-head"></div>
+      <div class="wrap">
+        <p id="event-past" class="note" hidden></p>
+        <section id="match" class="match" aria-labelledby="match-title" hidden>
+          <h2 id="match-title">When are you free?</h2>
+          <form id="match-form" novalidate>
+            <div class="field">
+              <label for="free-from">From</label>
+              <input id="free-from" name="from" type="time" aria-describedby="free-from-error">
+              <p class="error" id="free-from-error"></p>
+            </div>
+            <div class="field">
+              <label for="free-to">Until</label>
+              <input id="free-to" name="to" type="time" aria-describedby="free-to-error">
+              <p class="error" id="free-to-error"></p>
+            </div>
+            <button class="button" id="match-submit" type="submit">Find my shift</button>
+          </form>
+          <div id="match-result"></div>
+        </section>
+        <div id="board"></div>
+        <div id="event-tools" class="tools" hidden>
+          <fieldset id="order" class="order" hidden>
+            <legend>Arrange shifts by</legend>
+            <div class="choices">
+              <span class="thumb" aria-hidden="true"></span>
+              <label><input type="radio" name="order" value="time" checked> Time</label>
+              <label><input type="radio" name="order" value="team"> Team</label>
+            </div>
+          </fieldset>
+          <p class="actions">
+            <button class="button plain" id="copy-needed" type="button">Copy the "still needed" text</button>
+            <a class="button plain" id="edit-link" href="#">Add or change shifts</a>
+          </p>
+          <div id="needed-fallback" class="field" hidden>
+            <label for="needed-text">Your browser blocked copying. Select this text and copy it yourself.</label>
+            <textarea id="needed-text" rows="6" readonly></textarea>
+          </div>
+        </div>
+        <div id="event-note" class="note" hidden>
+          <p id="event-note-text"></p>
+          <p class="actions" id="demo-actions">
+            <a class="button plain" href="#/event/demo" target="_blank" rel="noopener">Open a second tab</a>
+            <button class="button plain" id="demo-reset" type="button">Start the demo over</button>
+          </p>
+          <p class="actions" id="shared-demo-actions">
+            <button class="button plain" id="copy-demo-link" type="button">Copy the link for your phone</button>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-edit" class="wrap posting" hidden>
+      <div class="intro">
+        <h1 id="edit-title" tabindex="-1" data-words>Set up the shifts</h1>
+        <p id="edit-for" class="lead"></p>
+      </div>
+      <div id="edit-locked" class="glass" hidden>
+        <p>Only the organizer who posted this event can add or change shifts.</p>
+        <button class="button pale" id="organizer-sign-in" type="button">Sign in with Google</button>
+      </div>
+      <div id="edit-tools" hidden>
+        <form id="shift-form" class="form glass" aria-labelledby="shift-form-title" novalidate>
+          <h2 id="shift-form-title">Add a shift</h2>
+          <div class="pair">
+            <div class="field">
+              <label for="shift-start">Starts</label>
+              <input id="shift-start" name="start" type="time" aria-describedby="shift-start-error">
+              <p class="error" id="shift-start-error"></p>
+            </div>
+            <div class="field">
+              <label for="shift-end">Ends</label>
+              <input id="shift-end" name="end" type="time" aria-describedby="shift-end-error">
+              <p class="error" id="shift-end-error"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="shift-task">What people will do</label>
+            <input id="shift-task" name="task" type="text" maxlength="60" autocomplete="off" aria-describedby="shift-task-error">
+            <p class="error" id="shift-task-error"></p>
+          </div>
+          <div class="pair">
+            <div class="field">
+              <label for="shift-slots">People needed</label>
+              <input id="shift-slots" name="slots" type="number" inputmode="numeric" min="1" max="30" value="2" aria-describedby="shift-slots-error">
+              <p class="error" id="shift-slots-error"></p>
+            </div>
+            <div class="field">
+              <label for="shift-team">Team (optional)</label>
+              <input id="shift-team" name="team" type="text" maxlength="30" autocomplete="off" aria-describedby="shift-team-error">
+              <p class="error" id="shift-team-error"></p>
+            </div>
+          </div>
+          <p class="error" id="shift-form-error" role="alert"></p>
+          <p class="actions">
+            <button class="button pale" id="shift-submit" type="submit">Add this shift</button>
+            <button class="button plain" id="shift-cancel" type="button" hidden>Cancel</button>
+          </p>
+        </form>
+        <section class="glass" aria-labelledby="posted-title">
+          <h2 id="posted-title" tabindex="-1">Posted so far</h2>
+          <div id="posted"></div>
+        </section>
+        <section class="glass" aria-labelledby="share-title">
+          <h2 id="share-title" data-words>Share the sheet</h2>
+          <div class="field">
+            <label for="share-link">Event link</label>
+            <input id="share-link" type="text" readonly aria-describedby="share-note">
+            <p id="share-note"></p>
+          </div>
+          <p class="actions">
+            <button class="button plain" id="copy-link" type="button">Copy the link</button>
+            <a class="button pale" id="open-sheet" href="#" data-words>See the sheet</a>
+          </p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>First names only. Don't put last names, emails or phone numbers on a sheet. <span id="privacy-mode"></span></p>
+    <fieldset id="theme" class="order">
+      <legend>Theme</legend>
+      <div class="choices">
+        <span class="thumb" aria-hidden="true"></span>
+        <label><input type="radio" id="theme-light" name="theme" value="light"> Light</label>
+        <label><input type="radio" id="theme-dark" name="theme" value="dark"> Dark</label>
+        <label><input type="radio" id="theme-auto" name="theme" value="auto" checked> Match my device</label>
+      </div>
+    </fieldset>
+  </footer>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <dialog id="claim-dialog" aria-labelledby="claim-title">
+    <form id="claim-form" class="form" novalidate>
+      <h2 id="claim-title">Put your name down</h2>
+      <p id="claim-what"></p>
+      <div class="field">
+        <label for="claim-name">First name</label>
+        <input id="claim-name" name="given-name" type="text" autocomplete="given-name" aria-describedby="claim-hint claim-error">
+        <p id="claim-hint"></p>
+        <p class="error" id="claim-error" role="alert"></p>
+      </div>
+      <p class="actions">
+        <button class="button" id="claim-submit" type="submit">Sign up</button>
+        <button class="button plain" id="claim-cancel" type="button">Cancel</button>
+      </p>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-what">
+    <div class="form">
+      <h2 id="delete-title">Delete this shift?</h2>
+      <p id="delete-what"></p>
+      <p class="actions">
+        <button class="button plain" id="delete-cancel" type="button">Keep it</button>
+        <button class="button" id="delete-confirm" type="button">Delete shift</button>
+      </p>
+    </div>
+  </dialog>
+</body>
+</html>

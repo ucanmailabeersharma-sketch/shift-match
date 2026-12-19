@@ -1,0 +1,621 @@
+/* Shift Match
+   Look: everything happens inside Bruegel's The Harvesters. The home page travels through it,
+   and the sign-up sheet is a piece of straw-colored paper lying under a strip of it.
+   The hairlines do a job: on the sheet they are the hours of the day.
+   Gold only ever means "this spot is still open", or the gold frame.
+   Rules for this file: fonts already on the device, no shadows, and gradients only on the
+   things that belong to the painting (gold, paper, glass, and the dark over it).
+   tests/contrast.test.js reads the two color blocks and fails if any text is too faint. */
+
+/* ---------- colors: light (the default) ---------- */
+:root {
+  --wall: #ece2c8;
+  --sheet: #f8f2e0;
+  --ink: #1a150d;
+  --ink-soft: #594f3b;
+  --rule: #c8b98f;
+  --dusk: #1a150d;
+  --on-dusk: #fffaf0;
+  --gilt: #c99a45;
+  --taken: #1d5a9e;
+  --action: #1a150d;
+  --on-action: #fffaf0;
+  --open: #e2a92c;
+  --free: #cfd6cf;
+  --error: #9c1c14;
+  /* the light over the painting behind the glass pages, from the words to the far side */
+  --veil-a: rgba(250, 243, 226, 0.95);
+  --veil-b: rgba(247, 236, 208, 0.84);
+  --veil-c: rgba(243, 220, 172, 0.5);
+  --veil-d: rgba(236, 198, 124, 0.3);
+  /* a glass panel: its tint, its rim, the reflection and the light under the mouse */
+  --glass-a: rgba(255, 252, 243, 0.66);
+  --glass-b: rgba(251, 240, 212, 0.52);
+  --rim-a: rgba(255, 255, 255, 0.95);
+  --rim-b: rgba(150, 112, 48, 0.4);
+  --shine: rgba(255, 255, 255, 0.5);
+  /* a glass field or selector: its fill and its rim */
+  --field-a: rgba(255, 255, 255, 0.8);
+  --field-b: rgba(255, 250, 235, 0.36);
+  --line-a: rgba(102, 90, 63, 0.86);
+  --line-b: rgba(102, 90, 63, 1);
+  --groove-a: rgba(116, 86, 34, 0.26);
+  --groove-b: rgba(116, 86, 34, 0.12);
+  --thumb-a: rgba(255, 255, 255, 1);
+  --thumb-b: rgba(255, 244, 214, 0.86);
+  color-scheme: light;
+}
+
+/* ---------- colors: dark (set by the theme menu or by the device) ---------- */
+:root[data-theme="dark"] {
+  --wall: #17130c;
+  --sheet: #262014;
+  --ink: #f6eeda;
+  --ink-soft: #c0b392;
+  --rule: #4a3f2a;
+  --dusk: #1a150d;
+  --on-dusk: #fffaf0;
+  --gilt: #c99a45;
+  --taken: #9ccaf7;
+  --action: #f6eeda;
+  --on-action: #1a150d;
+  --open: #e2a92c;
+  --free: #23323f;
+  --error: #ffa59c;
+  --veil-a: rgba(26, 21, 13, 0.92);
+  --veil-b: rgba(38, 28, 14, 0.8);
+  --veil-c: rgba(84, 57, 22, 0.5);
+  --veil-d: rgba(201, 154, 69, 0.36);
+  --glass-a: rgba(58, 43, 21, 0.6);
+  --glass-b: rgba(26, 21, 13, 0.62);
+  --rim-a: rgba(255, 236, 196, 0.62);
+  --rim-b: rgba(255, 236, 196, 0.16);
+  --shine: rgba(255, 236, 196, 0.12);
+  --field-a: rgba(255, 236, 196, 0.17);
+  --field-b: rgba(255, 236, 196, 0.05);
+  --line-a: rgba(255, 236, 196, 0.74);
+  --line-b: rgba(255, 236, 196, 0.48);
+  --groove-a: rgba(255, 236, 196, 0.08);
+  --groove-b: rgba(255, 236, 196, 0.16);
+  --thumb-a: rgba(255, 240, 208, 0.42);
+  --thumb-b: rgba(255, 236, 196, 0.2);
+  color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+:root {
+  --serif: "Baskerville", "Libre Baskerville", "Baskerville Old Face", "Sitka Display", "Noto Serif", Georgia, serif;
+  --sans: "Helvetica Neue", Arial, Roboto, system-ui, sans-serif;
+  --edge: 1.25rem; /* where the left guide line runs */
+}
+
+/* How bright a field is. Registered as a number, so the browser can fade it. */
+@property --glow { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font: 1rem/1.45 var(--sans);
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.025em; text-wrap: balance; }
+h1 { font-size: 2.75rem; line-height: 1; }
+h2 { font-size: 1.875rem; line-height: 1.05; }
+h3 { font-size: 1rem; line-height: 1.35; }
+
+main { min-height: 70vh; }
+.wrap { padding: 2.5rem var(--edge); }
+.soft { color: var(--ink-soft); }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Headings and the page area only get focus from the code, as a place to continue from. */
+main:focus, h1:focus, h2:focus, h3:focus { outline: none; }
+
+.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -5rem;
+  z-index: 3;
+  padding: 0.75rem 1rem;
+  background: var(--sheet);
+  color: var(--ink);
+}
+.skip:focus { top: 0.5rem; }
+
+/* ---------- the top bar ---------- */
+.band {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  height: 4rem;
+  padding: 0 var(--edge);
+  background: var(--dusk);
+  border-bottom: 1px solid var(--gilt);
+  color: var(--on-dusk);
+}
+/* On a sheet the bar lies on the same strip of painting as the title. */
+[data-page="event"] .band { margin-bottom: -4rem; background: none; border-color: transparent; }
+.band :focus-visible { outline-color: var(--on-dusk); }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: inherit;
+  font: 1.5rem/1 var(--serif);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.brand, .band .button { white-space: nowrap; }
+@media (max-width: 21rem) {
+  .band { gap: 0.5rem; }
+  .brand { font-size: 1.25rem; }
+  .band .button { padding: 0.25rem 0.75rem; }
+}
+
+/* ---------- buttons, notes and forms ---------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--action);
+  border-radius: 12px;
+  background: var(--action);
+  color: var(--on-action);
+  font: 500 1rem/1.2 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.small { min-height: 2.75rem; padding: 0.25rem 1rem; }
+.button.plain { background: none; color: var(--ink); }
+.button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.button:disabled { opacity: 0.6; cursor: progress; }
+/* On the painting a dark button stays dark in both themes, with a pale edge to find it by. */
+.band .button, #event-head .button { background: #1a150d; border-color: #8f7f5c; color: #fffaf0; }
+.band .button {
+  border-color: rgba(255, 236, 196, 0.5);
+  background: linear-gradient(115deg, rgba(62, 46, 22, 0.7), rgba(26, 21, 13, 0.7));
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+.band .button:hover { border-color: #f4dda4; }
+
+/* Words that can move under the mouse. hover.js cuts them out and moves them. */
+.word { display: inline-block; }
+.brand, .button { position: relative; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+.note { display: grid; gap: 1rem; max-width: 42rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--ink-soft); }
+
+.form { display: grid; gap: 1.25rem; max-width: 34rem; }
+.form .button { justify-self: start; }
+.field { display: grid; gap: 0.375rem; align-content: start; min-width: 0; }
+.field label { font-weight: 500; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+/* Glass: a fill that is brighter at the top left, and a rim that catches the light there. */
+input:not([type="radio"]), textarea, .choices {
+  border: 1px solid;
+  border-color: var(--line-a) var(--line-b) var(--line-b) var(--line-a);
+  background:
+    linear-gradient(rgb(255 255 255 / var(--glow)), rgb(255 255 255 / var(--glow))) padding-box,
+    linear-gradient(160deg, var(--field-a), var(--field-b)) padding-box;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+input:not([type="radio"]), textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 3.125rem;
+  padding: 0.5rem 1rem;
+  border-radius: 14px;
+  color: var(--ink);
+  font: inherit;
+}
+input:not([type="radio"]):hover, textarea:hover { --glow: 0.07; }
+input:not([type="radio"]):focus, textarea:focus { --glow: 0.14; }
+input[aria-invalid="true"] { border: 2px solid var(--error); }
+
+/* The sliding selector. slider.js moves the thumb; the rest is radio buttons. */
+.choices {
+  --field-a: var(--groove-a);
+  --field-b: var(--groove-b);
+  position: relative;
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: 999px;
+  cursor: grab;
+  touch-action: pan-y; /* sideways is ours, up and down still scrolls the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.choices:active { cursor: grabbing; }
+.choices label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border-radius: 999px;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: inherit;
+}
+@media (max-width: 22rem) { .choices label { padding: 0 0.8125rem; font-size: 0.9375rem; } }
+.choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.choices label:has(:checked) { font-weight: 500; }
+.choices label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 1px; }
+.thumb {
+  position: absolute;
+  left: 0;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  border: 1px solid;
+  border-color: var(--rim-a) var(--rim-b) var(--rim-b) var(--rim-a);
+  border-radius: 999px;
+  background: linear-gradient(165deg, var(--thumb-a), var(--thumb-b)) padding-box;
+  opacity: 0;
+}
+[data-ready] .thumb { opacity: 1; }
+.error { color: var(--error); font-weight: 500; }
+.error:empty { display: none; }
+
+/* ---------- home: the painting ----------
+   First the still version, for anyone who asked for less motion. stage.js adds .is-live,
+   and then the whole page happens inside the painting. */
+.picture { overflow: hidden; background: #cfc6b4; } /* the painting's own sky, until it loads */
+.picture img { display: block; width: 100%; height: auto; transform: scale(1.03); /* crops the scan's dark edge */ }
+.picture canvas, .threads, .hang { display: none; }
+.scene { padding: 2.5rem var(--edge) 0; }
+.say { display: grid; gap: 0.75rem; max-width: 32rem; margin-top: 0.75rem; }
+.scene h1 { font-size: 3rem; }
+.scene h2 { font-size: 2.25rem; }
+.scene .actions { margin-top: 1.5rem; }
+.finale { padding-bottom: 3rem; }
+
+/* Thirty-six screens of scrolling, while the painting stays put and fills the window. */
+.is-live { height: 3600vh; }
+.is-live .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+.is-live .picture, .is-live .picture canvas, .is-live .threads { position: absolute; inset: 0; width: 100%; height: 100%; }
+.is-live .picture img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.is-live .is-awake canvas, .is-live .threads { display: block; }
+.threads { pointer-events: none; }
+
+/* The words hang on the threads, straight on the painting. painting.js darkens their side. */
+.is-live .scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  padding: 5.25rem var(--edge) 2rem;
+  color: #fffaf0;
+}
+.is-live .low { align-content: end; padding-bottom: 2rem; }
+.is-live :is(h1, h2, .say) .word { opacity: 0; }
+.is-live .scene h1, .is-live .scene h2 { max-width: 8em; font-size: clamp(2rem, 9.5vw, 4rem); line-height: 0.98; letter-spacing: -0.035em; }
+.say p { text-wrap: pretty; }
+.is-live .say { gap: 0.625rem; max-width: 32rem; margin-top: 0.75rem; font-size: 1.0625rem; line-height: 1.42; }
+.is-live .scene .actions { margin-top: 1.25rem; opacity: 0; }
+.is-live .ink { color: #12110f; }
+/* Without the moving painting, this does the shader's job: dark behind pale words, haze behind dark ones. */
+.is-live .picture:not(.is-awake) ~ .scene { isolation: isolate; }
+.is-live .picture:not(.is-awake) ~ .scene::before { content: ""; position: absolute; z-index: -1; inset: -200px 0; background: rgba(20, 16, 10, 0.62); opacity: var(--shade, 0); }
+.is-live .picture:not(.is-awake) ~ .finale::before { content: none; } /* stage.js darkens the whole wall there */
+.is-live .picture:not(.is-awake) ~ .ink::before { background: rgba(212, 199, 179, 0.72); }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; user-select: none; }
+
+/* Small paper tags that hang on the loose thread */
+.is-live .hang {
+  position: absolute;
+  left: -0.90625rem; /* so the hole is at the end of its thread */
+  top: -0.90625rem;
+  padding: 0.5rem 0.875rem 0.5rem 1.75rem;
+  border-radius: 2px;
+  background: linear-gradient(100deg, #f7eed6, #e6d3a6);
+  color: #1a150d;
+  font: italic 1.125rem/1.15 var(--serif);
+  white-space: nowrap;
+  opacity: 0;
+  transform-origin: 0.90625rem 0.90625rem;
+  pointer-events: none;
+}
+.hang::before { content: ""; position: absolute; left: 0.6875rem; top: 0.6875rem; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: #5b4526; }
+@media (min-aspect-ratio: 1/1) { .is-live .hang { display: block; } }
+
+.scenes .button { background: #1a150d; border-color: #1a150d; color: #fffaf0; }
+.glass .pale, .scenes .pale { border: 0; background: linear-gradient(100deg, #f4dda4, #e2b865 55%, #cf9c45); color: #1a150d; }
+.is-live .scene :focus-visible { outline-color: #fffaf0; }
+.is-live .ink :focus-visible { outline-color: #12110f; }
+
+/* The top bar rides along, and changes color with the painting behind it. */
+[data-page="home"]:has(.is-live) .band { position: fixed; left: 0; right: 0; top: 0; background: none; border-color: transparent; color: #12110f; }
+[data-page="home"][data-tone="cream"]:has(.is-live) .band { color: #fffaf0; }
+[data-page="home"]:has(.is-live) .band :focus-visible { outline-color: currentColor; }
+[data-page="home"]:has(.is-live) .band .button:focus-visible { outline-color: #12110f; }
+[data-page="home"][data-tone="cream"]:has(.is-live) .band .button:focus-visible { outline-color: #fffaf0; }
+
+/* The end: the painting hangs small inside itself, and the last words hang beside it. */
+.events { width: 100%; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.is-live .events { max-height: 34vh; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #e2b865 transparent; }
+/* Hairlines that start gold, like the frame, and fade into the field */
+.events li { border-top: 1px solid; border-image: linear-gradient(90deg, #e2b865, rgba(226, 184, 101, 0.15)) 1; }
+.events li:last-child { border-bottom: 1px solid; }
+.event-row { display: grid; gap: 0.875rem; padding: 1rem 0; color: inherit; text-decoration: none; }
+.event-name { font: 1.875rem/1 var(--serif); letter-spacing: -0.03em; }
+.event-row:focus-visible { outline-offset: -3px; }
+.event-row:hover .event-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.12em; }
+.day { display: grid; gap: 0.25rem; }
+.mini { position: relative; display: block; }
+.day .bar { height: 0.4375rem; }
+.day .spot { background: linear-gradient(180deg, #f0c767, #d99a2b); }
+.day .spot.on { background: linear-gradient(180deg, #a9cdf0, #6f9fce); }
+.small-print { display: grid; gap: 0.5rem; max-width: 34rem; margin-top: 1.25rem; font-size: 0.875rem; line-height: 1.4; }
+/* A column, so a long list of events scrolls instead of pushing the last lines off the screen */
+.is-live .finale { display: flex; flex-direction: column; align-items: flex-start; padding-top: calc(11.5dvh + min(78vw / 1.357, 25dvh) + 2.25rem); }
+.is-live .finale > * { flex: none; }
+.is-live .finale .events { flex: 0 1 auto; min-height: 5.5rem; }
+.is-live .finale .say { margin-top: 0.5rem; }
+.is-live .finale .events { margin-top: 1rem; }
+.is-live .finale .small-print { margin-top: 1rem; font-size: 0.8125rem; line-height: 1.35; }
+.is-live .finale .day { display: none; }
+.is-live .finale .event-row { grid-template-columns: 1fr; gap: 0.5rem; padding: 0.75rem 0; }
+[data-page="home"]:has(.is-live) footer { display: none; }
+
+/* ---------- event: a strip of the painting with the title ----------
+   The dark over it is flat, so the words are readable wherever the picture happens to be pale. */
+#event-head {
+  display: grid;
+  gap: 1.25rem;
+  padding: 7rem var(--edge) 2rem;
+  border-bottom: 3px solid var(--gilt);
+  background: linear-gradient(rgba(26, 21, 13, 0.62), rgba(26, 21, 13, 0.62)), url("art/harvesters-1600.jpg") 50% 64% / cover var(--dusk);
+  color: var(--on-dusk);
+}
+#event-head h1 { font-size: 3.25rem; line-height: 0.95; }
+#event-head :focus-visible { outline-color: var(--on-dusk); }
+.coverage { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--gilt); }
+.total strong { font: 2.25rem/1 var(--serif); letter-spacing: -0.02em; word-spacing: -0.1em; margin-right: 0.125rem; }
+
+/* ---------- event: when are you free ---------- */
+#view-event > .wrap { display: grid; gap: 2.5rem; }
+#view-event > .wrap > * { min-width: 0; }
+.match { display: grid; gap: 1.25rem; }
+#match-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+#match-form .button { grid-column: 1 / -1; }
+#match-result { display: grid; gap: 1rem; }
+#match-result:empty { display: none; }
+.best { display: grid; gap: 1rem; justify-items: start; }
+.best strong { font: 1.625rem/1.1 var(--serif); letter-spacing: -0.02em; }
+.also { padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.also li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--rule); }
+.also .button { flex: none; min-height: 2.75rem; }
+
+/* ---------- event: the day line ----------
+   Every row has the same track, so the hour lines run straight down the page. */
+.group + .group { margin-top: 2.5rem; }
+.group-head { display: grid; gap: 1.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--ink); }
+.hours { position: relative; height: 1.25rem; font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-soft); white-space: nowrap; }
+.hours span { position: absolute; padding-left: 0.3125rem; }
+.hours .last { right: 0; padding-left: 0; }
+@media (max-width: 30rem) { .hours { font-size: 0.75rem; } }
+@media (max-width: 21.5rem) { .hours .last { display: none; } }
+
+.shift { display: grid; border-bottom: 1px solid var(--rule); }
+.what { padding-top: 1.25rem; }
+.time { display: block; font-weight: 400; color: var(--ink-soft); }
+.task { display: block; margin-top: 0.125rem; font: 1.5rem/1.1 var(--serif); letter-spacing: -0.02em; }
+.what .soft { margin-top: 0.25rem; }
+
+.track { position: relative; display: grid; align-items: center; min-height: 4rem; margin: 0.75rem 0; }
+.hour, .free { position: absolute; top: 0; bottom: 0; }
+.hour { width: 1px; background: var(--rule); }
+.free { background: var(--free); }
+.bar { position: relative; display: flex; gap: 2px; height: 1.75rem; }
+.spot { flex: 1; background: var(--open); }
+.spot.on { background: var(--taken); }
+
+.who { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding-bottom: 1.25rem; }
+.count strong { font-weight: 700; white-space: nowrap; }
+/* The button sits beside both lines of text. */
+.who > * { grid-column: 1; }
+.who > .button { grid-column: 2; grid-row: 1 / span 2; }
+.names { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0; list-style: none; }
+.names li { display: inline-flex; align-items: center; gap: 0.375rem; }
+.names .other:not(:last-child) .signed::after { content: ","; }
+.signed { font: italic 1.25rem/1.4 var(--serif); }
+.quiet {
+  min-height: 2.75rem;
+  padding: 0 0.375rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.tools { display: grid; gap: 1.25rem; }
+.order { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.order legend { float: left; padding: 0; color: var(--ink-soft); }
+
+/* ---------- new event and add shifts: glass over the painting ---------- */
+:root[data-theme="dark"] :is([data-page="new"], [data-page="edit"]) {
+  --ink: #fffaf0;
+  --ink-soft: #efe6d0;
+  --rule: rgba(255, 236, 196, 0.3);
+  --error: #ffc2b8;
+}
+:is([data-page="new"], [data-page="edit"])::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(105deg, var(--veil-a), var(--veil-b) 36%, var(--veil-c) 70%, var(--veil-d)),
+    url("art/harvesters-2800.jpg") 42% 74% / max(165vw, 225vh) auto;
+}
+:is([data-page="new"], [data-page="edit"]) .band { background: none; border-color: transparent; color: var(--ink); }
+:is([data-page="new"], [data-page="edit"]) .band :focus-visible { outline-color: var(--ink); }
+:is([data-page="new"], [data-page="edit"]) footer { border-color: transparent; }
+
+.posting, #edit-tools { display: grid; gap: 1.75rem; }
+.posting > *, #edit-tools > * { min-width: 0; }
+.intro { display: grid; gap: 1rem; align-content: start; }
+.intro h1 { font-size: 3.25rem; line-height: 0.95; }
+.lead { max-width: 26rem; font-size: 1.125rem; line-height: 1.45; }
+
+.glass {
+  display: grid;
+  gap: 1.25rem;
+  max-width: none;
+  padding: 1.5rem 1.25rem;
+  border-radius: 22px;
+}
+.glass, dialog {
+  --x: 85%;
+  --y: 0%;
+  border: 1px solid;
+  border-color: var(--rim-a) var(--rim-b) var(--rim-b) var(--rim-a); /* lit from the top left, like the painting */
+  background:
+    radial-gradient(22rem circle at var(--x) var(--y), var(--shine), transparent) padding-box, /* the light under the mouse */
+    linear-gradient(118deg, var(--shine), transparent 24%) padding-box, /* a reflection across the corner */
+    linear-gradient(140deg, var(--glass-a), var(--glass-b)) padding-box;
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+.glass .button.plain { border-color: var(--line-a); }
+#organizer-sign-in { justify-self: start; }
+.posted { display: grid; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.posted > li { display: grid; gap: 0.75rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rule); }
+.roster { display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: 0; list-style: none; }
+
+/* ---------- footer, message bar, sign-up window ---------- */
+footer { display: grid; gap: 1rem; padding-bottom: 6rem; border-top: 1px solid var(--rule); color: var(--ink-soft); }
+
+.status {
+  position: fixed;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.875rem 1rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--wall);
+}
+/* Out of sight but not display:none, so screen readers keep watching it for new text. */
+.status:empty { padding: 0; }
+
+dialog {
+  width: min(27rem, calc(100% - 2rem));
+  padding: 1.75rem 1.5rem 1.5rem;
+  border-radius: 24px;
+  color: var(--ink);
+}
+/* The page behind a window goes soft and pale, or soft and dark, so the glass stays readable. */
+dialog::backdrop { background: color-mix(in srgb, var(--wall) 72%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#claim-name { font: italic 1.5rem/1.2 var(--serif); }
+
+/* ---------- wider screens: what it is | when it is | who's on it ---------- */
+@media (min-width: 60rem) {
+  :root { --edge: 4.5rem; }
+  .wrap { padding-top: 4rem; padding-bottom: 4rem; }
+  #event-head { grid-template-columns: 1fr auto; align-items: end; gap: 1.5rem 4rem; padding-top: 10rem; }
+  #event-head h1 { font-size: 5.25rem; letter-spacing: -0.035em; }
+  .coverage { grid-column: 1 / -1; }
+
+  .match { grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem 2rem; align-items: start; }
+  #match-form { grid-template-columns: 10rem 10rem auto; align-items: end; justify-content: start; }
+  #match-form .button { grid-column: auto; }
+  #match-form:has(.error:not(:empty)) { align-items: start; }
+  #match-form:has(.error:not(:empty)) .button { margin-top: 1.8125rem; }
+  #match-result { grid-column: 2; max-width: 40rem; }
+
+  .group-head, .shift { grid-template-columns: 17rem minmax(0, 1fr) 20rem; gap: 0 2rem; }
+  .group-head { align-items: end; }
+  .what, .who { padding: 1.25rem 0; }
+  .track { margin: 0; }
+  .who { align-content: center; }
+  .tools { grid-template-columns: 1fr auto; align-items: center; }
+  .tools .field { grid-column: 1 / -1; }
+  .posting { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem 5rem; align-items: start; padding-top: 5rem; }
+  .intro { position: sticky; top: 3rem; gap: 1.5rem; }
+  .intro h1 { max-width: 5em; font-size: clamp(4rem, 7vw, 7rem); letter-spacing: -0.035em; }
+  .glass { padding: 2.25rem; }
+  :is([data-page="new"], [data-page="edit"]) footer { grid-template-columns: minmax(0, 30rem); }
+  .event-row { grid-template-columns: 1fr 16rem 14rem; align-items: baseline; }
+  footer { grid-template-columns: 1fr auto; align-items: center; }
+
+  .scenes:not(.is-live) .stage { display: grid; grid-template-columns: repeat(2, 1fr); align-items: start; padding-bottom: 3rem; }
+  .scenes:not(.is-live) .picture, .scenes:not(.is-live) .finale { grid-column: 1 / -1; }
+}
+
+/* Small phones: the same words, set a little tighter */
+@media (max-width: 22rem), (max-height: 42rem) {
+  .is-live .scene { padding-top: 4.5rem; }
+  .is-live .low { padding-bottom: 1.25rem; }
+  .is-live .scene h1, .is-live .scene h2 { font-size: 1.75rem; }
+  .is-live .say { gap: 0.5rem; font-size: 0.9375rem; line-height: 1.36; }
+  .is-live .finale { padding-top: calc(11.5dvh + min(78vw / 1.357, 25dvh) + 1.75rem); }
+}
+@media (max-height: 48rem) and (max-aspect-ratio: 1/1) {
+  .is-live .finale .say { display: none; }
+  .is-live .finale .event-name { font-size: 1.5rem; }
+}
+
+/* A window wider than it is tall: the words take the left or right side, halfway down. */
+@media (min-aspect-ratio: 1/1) {
+  .is-live .scene { align-content: center; padding: 4.5rem var(--edge) 3rem; }
+  .is-live .right { left: auto; width: calc(25.5rem + var(--edge) + 1.5rem); }
+  .is-live .scene h1, .is-live .scene h2 { max-width: 5.6em; font-size: clamp(2.5rem, 5.4vw, 6rem); }
+  .is-live .right h2 { font-size: clamp(2.5rem, 4.6vw, 5rem); }
+  .is-live .say { gap: 0.875rem; max-width: 24.5rem; margin-top: 2.75rem; font-size: 1.125rem; line-height: 1.45; }
+  .is-live .ink-wide { color: #12110f; }
+  .is-live .picture:not(.is-awake) ~ .ink-wide::before { background: rgba(212, 199, 179, 0.72); }
+  .is-live .ink { align-content: start; padding-top: 5.5rem; }
+  .is-live .ink .say { max-width: 22rem; margin-top: 2.5rem; font-size: 1.0625rem; }
+  .is-live .finale { justify-content: center; padding-top: 4.5rem; width: min(46vw, 40rem); left: 0; right: auto; }
+  .is-live .finale .say { margin-top: 2.5rem; }
+  .is-live .finale .events { margin-top: 1.5rem; }
+}
+
+@media (min-width: 75rem) and (min-height: 44rem) {
+  .is-live .finale .day { display: grid; }
+  .is-live .finale .event-row { grid-template-columns: 1fr 11rem; align-items: center; }
+  .is-live .finale .event-name { grid-column: 1 / -1; }
+}
+
+/* ---------- motion: a new name is written in, left to right ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Things answer a mouse or a finger softly instead of at once. */
+  input, textarea { transition: --glow 350ms ease, outline-offset 250ms ease; }
+  .button { transition: scale 450ms cubic-bezier(0.2, 1.3, 0.4, 1), border-color 350ms ease, outline-offset 250ms ease; }
+  .button:active { scale: 0.965; }
+  .thumb { transition: scale 450ms cubic-bezier(0.2, 1.3, 0.4, 1), opacity 300ms ease; }
+  .choices:active .thumb { scale: 1.02 1.1; }
+  /* One page, or one theme, fades into the next. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 420ms; animation-timing-function: ease; }
+  .signed.ink { animation: write 500ms ease-out; }
+  @keyframes write {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+}

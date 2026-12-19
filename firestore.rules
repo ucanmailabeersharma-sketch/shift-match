@@ -1,0 +1,133 @@
+// Security rules for Shift Match. DRAFT, NOT TESTED: written 2026-12-15, before the Firebase
+// project existed. Try them in the console's Rules Playground and with two real browsers
+// before sharing a link.
+//
+// Create the database in PRODUCTION mode (everything is refused), then paste this in.
+// Never use test mode: it lets anyone change anything.
+//
+// The browser code can be changed by whoever runs it, so these rules are the real protection.
+//
+// What these rules enforce:
+//   - Only someone signed in with Google can create an event, and they become its organizer.
+//   - Only that organizer can add, change or delete its shifts, or take someone's name off.
+//   - An organizer can't add a name for someone else, or drop the spots below the names.
+//   - A member can add or remove only their own line, one per shift.
+//   - A shift can't hold more names than it has spots.
+//   - Nobody can list all events. You need the event's link.
+//
+// What these rules can't enforce:
+//   - That a name is real, or a first name. They only limit the length and block digits, @,
+//     slashes and angle brackets. Someone could still type a last name.
+//   - One line per human. Members are anonymous: a second browser counts as a new person.
+//   - Two people with the same name on one shift. Only the app checks that.
+//   - One person holding two shifts at the same time. A rule sees one shift at a time and
+//     can't search the others. Only the app checks that.
+//   - Signing up after the event's date. Only the app checks that.
+//   - Who in the club gets the link. Anyone who has it can read the names and sign up.
+//   - Which Google users create events. See isOrganizerAllowed() to limit it.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isGoogleUser() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    // Any Google user may post events. To allow only certain people, make a document
+    // organizers/{their uid} in the console for each one, and use this line instead:
+    //   return isGoogleUser() && exists(/databases/$(database)/documents/organizers/$(request.auth.uid));
+    function isOrganizerAllowed() {
+      return isGoogleUser();
+    }
+
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    match /events/{eventId} {
+      // "get" is opening one event by its id. "list" (browsing them all) stays refused.
+      allow get: if signedIn();
+
+      allow create: if isOrganizerAllowed()
+        && request.resource.data.keys().hasOnly(['name', 'date', 'place', 'organizerId'])
+        && request.resource.data.organizerId == request.auth.uid
+        && isText(request.resource.data.name, 1, 80)
+        && isText(request.resource.data.place, 1, 80)
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+      match /shifts/{shiftId} {
+        allow read: if signedIn();
+
+        function isOrganizer() {
+          return isGoogleUser()
+            && get(/databases/$(database)/documents/events/$(eventId)).data.organizerId == request.auth.uid;
+        }
+
+        allow create: if isOrganizer()
+          && validShift(request.resource.data)
+          && request.resource.data.claims.size() == 0;
+
+        // An organizer who volunteers signs up like any member, through the first line.
+        allow update: if (signedIn() && onlyMyLineChanged() && (isSigningUp() || isComingOff()))
+          || (isOrganizer() && (isShiftEdit() || isNameRemoval()));
+
+        allow delete: if isOrganizer();
+      }
+    }
+
+    function validShift(shift) {
+      return shift.keys().hasOnly(['start', 'end', 'task', 'team', 'slots', 'claims'])
+        && shift.start.matches('^[0-9]{2}:[0-9]{2}$')
+        && shift.end.matches('^[0-9]{2}:[0-9]{2}$')
+        && shift.start < shift.end
+        && isText(shift.task, 1, 60)
+        && isText(shift.team, 0, 30)
+        && shift.slots is int && shift.slots >= 1 && shift.slots <= 30
+        && shift.claims is map;
+    }
+
+    // The organizer changed the shift but no names, and everyone signed up still fits.
+    function isShiftEdit() {
+      return validShift(request.resource.data)
+        && request.resource.data.claims == resource.data.claims
+        && request.resource.data.claims.size() <= request.resource.data.slots;
+    }
+
+    // The organizer took off exactly one name and changed nothing else.
+    function isNameRemoval() {
+      let claims = request.resource.data.claims.diff(resource.data.claims);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claims'])
+        && claims.removedKeys().size() == 1
+        && claims.affectedKeys().size() == 1;
+    }
+
+    // resource.data is the shift now. request.resource.data is how it would look afterwards.
+    function onlyMyLineChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claims'])
+        && request.resource.data.claims.diff(resource.data.claims).affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    function isSigningUp() {
+      let claims = request.resource.data.claims;
+      let me = request.auth.uid;
+      return !(me in resource.data.claims)
+        && me in claims
+        && claims.size() <= resource.data.slots
+        && claims[me].keys().hasOnly(['name', 'at'])
+        && isText(claims[me].name, 1, 20)
+        && claims[me].name.matches('^[^0-9@/<>]+$')
+        && claims[me].at == request.time;
+    }
+
+    function isComingOff() {
+      return request.auth.uid in resource.data.claims
+        && !(request.auth.uid in request.resource.data.claims);
+    }
+  }
+}

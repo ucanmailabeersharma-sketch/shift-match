@@ -1,0 +1,9 @@
+{
+  "name": "shift-match",
+  "private": true,
+  "description": "A shared sign-up sheet for student club events",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
